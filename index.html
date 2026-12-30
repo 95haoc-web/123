@@ -1,0 +1,778 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEWSROOM｜新聞資訊平台</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, "Noto Sans TC", sans-serif;
+    background: #f3f5f8;
+    color: #202735;
+}
+
+header {
+    background: #14243a;
+    color: white;
+    padding: 20px 7%;
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.logo span {
+    color: #65b7e8;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 10px 15px;
+    font-size: 14px;
+}
+
+.login-btn {
+    background: #65b7e8;
+    color: #14243a;
+    font-weight: bold;
+}
+
+.logout-btn {
+    background: #e6eaf0;
+    color: #14243a;
+}
+
+nav {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+nav button {
+    background: transparent;
+    color: white;
+    border: 1px solid #52657c;
+}
+
+nav button.active,
+nav button:hover {
+    background: #65b7e8;
+    color: #14243a;
+    border-color: #65b7e8;
+}
+
+main {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.page-title {
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #778397;
+    margin-bottom: 22px;
+}
+
+.toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.toolbar input {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px;
+    border: 1px solid #d5dce5;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.refresh-btn {
+    background: #14243a;
+    color: white;
+}
+
+.news-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.news-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+}
+
+.news-category {
+    display: inline-block;
+    color: #247db4;
+    font-size: 13px;
+    margin-bottom: 12px;
+    font-weight: bold;
+}
+
+.news-card h3 {
+    font-size: 18px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+.news-description {
+    color: #687487;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 15px;
+}
+
+.news-meta {
+    color: #98a1ae;
+    font-size: 12px;
+    margin-top: auto;
+    margin-bottom: 12px;
+}
+
+.card-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.read-btn {
+    background: #14243a;
+    color: white;
+    text-decoration: none;
+    padding: 9px 13px;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.favorite-btn {
+    background: #edf2f7;
+    color: #26384e;
+}
+
+.favorite-btn.saved {
+    background: #ffe8e8;
+    color: #d34b4b;
+}
+
+.message {
+    text-align: center;
+    padding: 45px 15px;
+    color: #778397;
+    grid-column: 1 / -1;
+}
+
+footer {
+    margin-top: 50px;
+    background: #14243a;
+    color: #b8c3d0;
+    text-align: center;
+    padding: 25px;
+    font-size: 13px;
+}
+
+@media (max-width: 900px) {
+    .news-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    header {
+        padding: 18px 5%;
+    }
+
+    .news-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .logo {
+        font-size: 25px;
+    }
+
+    main {
+        padding: 0 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-top">
+        <div class="logo">NEWS<span>ROOM</span></div>
+
+        <div class="account">
+            <span id="userStatus">尚未登入</span>
+            <button class="login-btn" id="loginBtn">Google 登入</button>
+            <button class="logout-btn" id="logoutBtn" hidden>登出</button>
+        </div>
+    </div>
+
+    <nav id="categoryNav">
+        <button class="active" data-category="全部新聞">全部新聞</button>
+        <button data-category="國際">國際</button>
+        <button data-category="科技">科技</button>
+        <button data-category="財經">財經</button>
+        <button data-category="生活">生活</button>
+        <button data-category="我的收藏">我的收藏</button>
+    </nav>
+</header>
+
+<main>
+    <h1 class="page-title" id="pageTitle">最新新聞</h1>
+    <p class="subtitle">掌握即時資訊，快速了解世界大小事。</p>
+
+    <div class="toolbar">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="搜尋新聞標題或內容..."
+        >
+        <button class="refresh-btn" id="refreshBtn">重新整理</button>
+    </div>
+
+    <div class="news-grid" id="newsGrid">
+        <div class="message">新聞載入中...</div>
+    </div>
+</main>
+
+<footer>
+    NEWSROOM 新聞資訊平台｜即時掌握新聞資訊
+</footer>
+
+<script type="module">
+
+/* Firebase SDK */
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+    getFirestore,
+    collection,
+    doc,
+    getDocs,
+    setDoc,
+    deleteDoc
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+
+/* Firebase 專案設定 */
+const firebaseConfig = {
+    apiKey: "AIzaSyCci3nmsLP7x67lIGI11z_ZogOkJvfI9KE",
+    authDomain: "project-7724841478510839588.firebaseapp.com",
+    projectId: "project-7724841478510839588",
+    storageBucket: "project-7724841478510839588.firebasestorage.app",
+    messagingSenderId: "1039581178760",
+    appId: "1:1039581178760:web:a5ae189800826d3010e83d",
+    measurementId: "G-LCM2JC3FTY"
+};
+
+
+/* 初始化 Firebase */
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+
+/* 網站資料 */
+let currentUser = null;
+let currentCategory = "全部新聞";
+let allNews = [];
+let favorites = [];
+let showingFavorites = false;
+let loading = false;
+
+
+/* 新聞分類 */
+const categories = {
+    "全部新聞": "台灣新聞",
+    "國際": "國際新聞",
+    "科技": "科技新聞",
+    "財經": "財經新聞",
+    "生活": "生活新聞"
+};
+
+
+/* HTML 安全處理 */
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[char];
+    });
+}
+
+
+/* 收藏文件 ID */
+function getDocumentId(link) {
+    return Array.from(new TextEncoder().encode(link))
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+
+/* 取得新聞 RSS */
+async function fetchRSS(keyword) {
+    const rssURL =
+        "https://news.google.com/rss/search?q=" +
+        encodeURIComponent(keyword) +
+        "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant";
+
+    const proxies = [
+        "https://api.allorigins.win/raw?url=",
+        "https://corsproxy.io/?url="
+    ];
+
+    let lastError = null;
+
+    for (const proxy of proxies) {
+        try {
+            const response = await fetch(
+                proxy + encodeURIComponent(rssURL)
+            );
+
+            if (!response.ok) {
+                throw new Error("新聞來源連線失敗");
+            }
+
+            const xmlText = await response.text();
+            const parser = new DOMParser();
+            const xml = parser.parseFromString(
+                xmlText,
+                "application/xml"
+            );
+
+            if (xml.querySelector("parsererror")) {
+                throw new Error("新聞資料格式錯誤");
+            }
+
+            return Array.from(xml.querySelectorAll("item"))
+                .map(item => ({
+                    title: item.querySelector("title")?.textContent || "",
+                    link: item.querySelector("link")?.textContent || "",
+                    description:
+                        item.querySelector("description")?.textContent || "",
+                    pubDate:
+                        item.querySelector("pubDate")?.textContent || "",
+                    source:
+                        item.querySelector("source")?.textContent || "新聞來源",
+                    category: currentCategory
+                }));
+
+        } catch (error) {
+            lastError = error;
+            console.error("RSS 來源錯誤：", error);
+        }
+    }
+
+    throw lastError || new Error("無法取得新聞資料");
+}
+
+
+/* 讀取新聞 */
+async function loadNews() {
+    if (loading) return;
+
+    loading = true;
+    showingFavorites = false;
+
+    document.getElementById("pageTitle").textContent =
+        currentCategory === "全部新聞"
+            ? "最新新聞"
+            : currentCategory + "新聞";
+
+    document.getElementById("newsGrid").innerHTML =
+        '<div class="message">新聞載入中...</div>';
+
+    try {
+        const keyword = categories[currentCategory] || "新聞";
+        const news = await fetchRSS(keyword);
+
+        allNews = news;
+        renderNews(allNews);
+
+    } catch (error) {
+        console.error(error);
+
+        document.getElementById("newsGrid").innerHTML =
+            '<div class="message">新聞載入失敗，請稍後重新整理。</div>';
+
+    } finally {
+        loading = false;
+    }
+}
+
+
+/* 顯示新聞 */
+function renderNews(newsList) {
+    const grid = document.getElementById("newsGrid");
+
+    if (!newsList.length) {
+        grid.innerHTML =
+            '<div class="message">目前沒有符合條件的新聞。</div>';
+        return;
+    }
+
+    grid.innerHTML = newsList.map(news => {
+        const saved = favorites.some(
+            item => item.link === news.link
+        );
+
+        return `
+        <article class="news-card">
+
+            <span class="news-category">
+                ${escapeHTML(news.category || currentCategory)}
+            </span>
+
+            <h3>${escapeHTML(news.title)}</h3>
+
+            <p class="news-description">
+                ${escapeHTML(news.description.replace(/<[^>]*>/g, ""))}
+            </p>
+
+            <div class="news-meta">
+                ${escapeHTML(news.source)}
+                ${news.pubDate ? "｜" + escapeHTML(news.pubDate) : ""}
+            </div>
+
+            <div class="card-actions">
+
+                <a
+                    class="read-btn"
+                    href="${escapeHTML(news.link)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >閱讀全文</a>
+
+                <button
+                    class="favorite-btn ${saved ? "saved" : ""}"
+                    data-link="${escapeHTML(news.link)}"
+                >${saved ? "♥ 已收藏" : "♡ 收藏"}</button>
+
+            </div>
+
+        </article>
+        `;
+    }).join("");
+
+    grid.querySelectorAll(".favorite-btn").forEach(button => {
+        button.addEventListener("click", () => {
+            const link = button.dataset.link;
+            const news = newsList.find(item => item.link === link);
+
+            if (news) {
+                toggleFavorite(news);
+            }
+        });
+    });
+}
+
+
+/* Google 登入 */
+async function login() {
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (error) {
+        console.error(error);
+        alert("登入失敗：" + error.message);
+    }
+}
+
+
+/* Google 登出 */
+async function logout() {
+    try {
+        await signOut(auth);
+    } catch (error) {
+        console.error(error);
+        alert("登出失敗，請稍後再試。");
+    }
+}
+
+
+/* 讀取雲端收藏 */
+async function loadFavorites() {
+    if (!currentUser) {
+        favorites = [];
+        return;
+    }
+
+    try {
+        const favoriteRef = collection(
+            db,
+            "users",
+            currentUser.uid,
+            "favorites"
+        );
+
+        const snapshot = await getDocs(favoriteRef);
+
+        favorites = snapshot.docs.map(item => item.data());
+
+    } catch (error) {
+        console.error(error);
+        alert("讀取收藏失敗，請檢查 Firestore 權限。");
+    }
+}
+
+
+/* 收藏或取消收藏 */
+async function toggleFavorite(news) {
+    if (!currentUser) {
+        alert("請先使用 Google 登入，才能收藏新聞。");
+        return;
+    }
+
+    const documentId = getDocumentId(news.link);
+
+    const favoriteRef = doc(
+        db,
+        "users",
+        currentUser.uid,
+        "favorites",
+        documentId
+    );
+
+    const existing = favorites.some(
+        item => item.link === news.link
+    );
+
+    try {
+        if (existing) {
+            await deleteDoc(favoriteRef);
+
+            favorites = favorites.filter(
+                item => item.link !== news.link
+            );
+
+        } else {
+            const favoriteData = {
+                title: news.title,
+                link: news.link,
+                description: news.description,
+                source: news.source,
+                pubDate: news.pubDate,
+                category: news.category,
+                savedAt: new Date().toISOString()
+            };
+
+            await setDoc(favoriteRef, favoriteData);
+            favorites.push(favoriteData);
+        }
+
+        if (showingFavorites) {
+            renderNews(favorites);
+        } else {
+            renderNews(allNews);
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("收藏操作失敗，請稍後再試。");
+    }
+}
+
+
+/* 顯示我的收藏 */
+async function showFavorites() {
+    if (!currentUser) {
+        alert("請先登入才能查看收藏。");
+        return;
+    }
+
+    showingFavorites = true;
+
+    document.getElementById("pageTitle").textContent = "我的收藏";
+
+    document.getElementById("newsGrid").innerHTML =
+        '<div class="message">收藏資料載入中...</div>';
+
+    await loadFavorites();
+
+    renderNews(favorites);
+}
+
+
+/* 搜尋新聞 */
+function searchNews() {
+    const keyword = document
+        .getElementById("searchInput")
+        .value.trim()
+        .toLowerCase();
+
+    const source = showingFavorites ? favorites : allNews;
+
+    if (!keyword) {
+        renderNews(source);
+        return;
+    }
+
+    const result = source.filter(news =>
+        news.title.toLowerCase().includes(keyword) ||
+        news.description.toLowerCase().includes(keyword)
+    );
+
+    renderNews(result);
+}
+
+
+/* 分類切換 */
+document.querySelectorAll("#categoryNav button").forEach(button => {
+
+    button.addEventListener("click", async () => {
+
+        document.querySelectorAll("#categoryNav button")
+            .forEach(item => item.classList.remove("active"));
+
+        button.classList.add("active");
+
+        const category = button.dataset.category;
+
+        if (category === "我的收藏") {
+            await showFavorites();
+        } else {
+            currentCategory = category;
+            await loadNews();
+        }
+    });
+
+});
+
+
+/* 按鈕事件 */
+document.getElementById("loginBtn")
+    .addEventListener("click", login);
+
+document.getElementById("logoutBtn")
+    .addEventListener("click", logout);
+
+document.getElementById("refreshBtn")
+    .addEventListener("click", () => {
+        if (showingFavorites) {
+            showFavorites();
+        } else {
+            loadNews();
+        }
+    });
+
+document.getElementById("searchInput")
+    .addEventListener("input", searchNews);
+
+
+/* Firebase 登入狀態監聽 */
+onAuthStateChanged(auth, async user => {
+
+    currentUser = user;
+
+    const status = document.getElementById("userStatus");
+    const loginBtn = document.getElementById("loginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    if (user) {
+
+        status.textContent = user.displayName || user.email;
+        loginBtn.hidden = true;
+        logoutBtn.hidden = false;
+
+        await loadFavorites();
+
+        if (showingFavorites) {
+            renderNews(favorites);
+        } else {
+            renderNews(allNews);
+        }
+
+    } else {
+
+        status.textContent = "尚未登入";
+        loginBtn.hidden = false;
+        logoutBtn.hidden = true;
+        favorites = [];
+
+        if (showingFavorites) {
+            showingFavorites = false;
+            loadNews();
+        } else {
+            renderNews(allNews);
+        }
+    }
+
+});
+
+
+/* 每 10 分鐘自動更新 */
+setInterval(() => {
+
+    if (!showingFavorites) {
+        loadNews();
+    }
+
+}, 10 * 60 * 1000);
+
+
+/* 網站啟動 */
+loadNews();
+
+</script>
+
+</body>
+</html>
