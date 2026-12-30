@@ -369,63 +369,113 @@ function getDocumentId(link) {
 }
 
 
-/* 取得新聞 RSS */
+/* 取得新聞 RSS：依序使用不同來源，避免單一代理失效 */
 async function fetchRSS(keyword) {
     const rssURL =
         "https://news.google.com/rss/search?q=" +
         encodeURIComponent(keyword) +
         "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant";
 
-    const proxies = [
-        "https://api.allorigins.win/raw?url=",
-        "https://corsproxy.io/?url="
+    const parseXML = (xmlText) => {
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(xmlText, "application/xml");
+
+        if (xml.querySelector("parsererror")) {
+            throw new Error("RSS XML 格式錯誤");
+        }
+
+        const items = Array.from(xml.querySelectorAll("item")).map(item => ({
+            title: item.querySelector("title")?.textContent?.trim() || "",
+            link: item.querySelector("link")?.textContent?.trim() || "",
+            description: item.querySelector("description")?.textContent || "",
+            pubDate: item.querySelector("pubDate")?.textContent || "",
+            source: item.querySelector("source")?.textContent || "Google 新聞",
+            category: currentCategory
+        })).filter(item => item.title && item.link);
+
+        if (!items.length) {
+            throw new Error("RSS 沒有回傳新聞項目");
+        }
+        return items;
+    };
+
+    const parseRSS2JSON = (data) => {
+        if (!data || data.status !== "ok" || !Array.isArray(data.items)) {
+            throw new Error(data?.message || "RSS2JSON 未回傳有效新聞");
+        }
+
+        const items = data.items.map(item => ({
+            title: item.title || "",
+            link: item.link || "",
+            description: item.description || item.content || "",
+            pubDate: item.pubDate || "",
+            source: item.author || item.source || "Google 新聞",
+            category: currentCategory
+        })).filter(item => item.title && item.link);
+
+        if (!items.length) {
+            throw new Error("RSS2JSON 沒有新聞項目");
+        }
+        return items;
+    };
+
+    const sources = [
+        {
+            name: "RSS2JSON",
+            url: "https://api.rss2json.com/v1/api.json?rss_url=" +
+                encodeURIComponent(rssURL),
+            type: "json"
+        },
+        {
+            name: "AllOrigins",
+            url: "https://api.allorigins.win/raw?url=" +
+                encodeURIComponent(rssURL),
+            type: "xml"
+        },
+        {
+            name: "CORS Proxy",
+            url: "https://corsproxy.io/?url=" +
+                encodeURIComponent(rssURL),
+            type: "xml"
+        }
     ];
 
-    let lastError = null;
+    const errors = [];
 
-    for (const proxy of proxies) {
+    for (const source of sources) {
         try {
-            const response = await fetch(
-                proxy + encodeURIComponent(rssURL)
-            );
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+            let response;
+            try {
+                response = await fetch(source.url, {
+                    method: "GET",
+                    cache: "no-store",
+                    signal: controller.signal
+                });
+            } finally {
+                clearTimeout(timeoutId);
+            }
 
             if (!response.ok) {
-                throw new Error("新聞來源連線失敗");
+                throw new Error("HTTP " + response.status);
             }
 
-            const xmlText = await response.text();
-            const parser = new DOMParser();
-            const xml = parser.parseFromString(
-                xmlText,
-                "application/xml"
-            );
-
-            if (xml.querySelector("parsererror")) {
-                throw new Error("新聞資料格式錯誤");
+            if (source.type === "json") {
+                return parseRSS2JSON(await response.json());
             }
 
-            return Array.from(xml.querySelectorAll("item"))
-                .map(item => ({
-                    title: item.querySelector("title")?.textContent || "",
-                    link: item.querySelector("link")?.textContent || "",
-                    description:
-                        item.querySelector("description")?.textContent || "",
-                    pubDate:
-                        item.querySelector("pubDate")?.textContent || "",
-                    source:
-                        item.querySelector("source")?.textContent || "新聞來源",
-                    category: currentCategory
-                }));
+            return parseXML(await response.text());
 
         } catch (error) {
-            lastError = error;
-            console.error("RSS 來源錯誤：", error);
+            console.error(source.name + " 新聞來源失敗：", error);
+            errors.push(source.name + "：" + (error.message || "連線失敗"));
         }
     }
 
-    throw lastError || new Error("無法取得新聞資料");
+    throw new Error("所有新聞來源都無法連線。 " + errors.join("；"));
 }
-
 
 /* 讀取新聞 */
 async function loadNews() {
@@ -453,7 +503,9 @@ async function loadNews() {
         console.error(error);
 
         document.getElementById("newsGrid").innerHTML =
-            '<div class="message">新聞載入失敗，請稍後重新整理。</div>';
+            '<div class="message">新聞載入失敗，請稍後重新整理。<br><small>' +
+            escapeHTML(error.message || "未知錯誤") +
+            '</small></div>';
 
     } finally {
         loading = false;
